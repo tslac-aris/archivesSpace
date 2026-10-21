@@ -7,6 +7,9 @@ import io
 import datetime
 from pdfme import build_pdf
 from pdfme import color
+import errno
+
+today = datetime.datetime.today().strftime('%Y-%m-%d')
 
 config_template = '''#NOTE: This config file will be used to generate a dictionary of everything you list in a given section
 #Based upon the controlled values in the conservation spreadsheet
@@ -230,7 +233,6 @@ def clear_fields():
     window['-total_actual_time-'].update("")
     window['-summary-'].update("")
     window['-report_images_folder-'].update("")
-    window['-treatment_images-'].update("")
     window['index_key'].update("Data index")
     my_config = configparser.RawConfigParser()
     my_config.optionxform = lambda option: option
@@ -248,6 +250,15 @@ def clear_fields():
     window['-treatments_applied-'].update(values=[])
     window['-header_info-'].update("Conservation ID: status")
     window['-title_info-'].update("title")
+
+
+def create_directory(filename):
+    if not os.path.exists(os.path.dirname(filename)):
+        try:
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
+        except OSError as exc:
+            if exc.errno != errno.EEXIST:
+                SG.popup_error_with_traceback("Error creating report directory", exc)
 
 
 def report_creator(report_captions_dict, pdf_name):
@@ -321,16 +332,7 @@ def report_creator(report_captions_dict, pdf_name):
     first_page.append(new_summary)
     recto = ""
     verso = ""
-    images_path = ""
-    if values['-treatment_images-'] == "":
-        SG.popup_error("Did not find a directory entered into images tab\ntrying reports tab instead.\nremember to add to images tab and save for future reference")
-        if values['-report_images_folder-'] == "":
-            SG.popup_error("No directory listed in reports tab either, please add. exiting report generation")
-            return
-        else:
-            images_path = values['-report_images_folder-']
-    else:
-        images_path = values['-treatment_images-']
+    images_path = values['-report_images_folder-']
     for key in report_captions_dict.keys():
         if report_captions_dict[key] == "Before" or report_captions_dict[key] == "before":
             recto = os.path.join(images_path, key)
@@ -428,14 +430,14 @@ def report_creator(report_captions_dict, pdf_name):
     document['sections'].append({'running_sections': ['footer'], 'content': examination_page})
     document['sections'].append({'running_sections': ['footer'], 'content': treatment_page})
     document['sections'].append({'running_sections': ['footer'], 'content': images_page})
-
-    SG.popup("PDF report generated")
+    create_directory(f"./cdms_reports/{pdf_name}")
     try:
-        with open(pdf_name, "wb") as pdf_file:
+        with open(f"./cdms_reports/{pdf_name}", "wb") as pdf_file:
             build_pdf(document, pdf_file)
         pdf_file.close()
-    except:
-        SG.popup_error("PDF couldn't be generated is a copy of the file open?")
+        SG.popup("PDF report generated")
+    except Exception as e:
+        SG.popup_error_with_traceback("PDF couldn't be generated is a copy of the file open? Error message below", e, emoji=SG.EMOJI_BASE64_CRY)
 
 
 
@@ -930,30 +932,6 @@ layout_reports = [
     ],
 ]
 
-layout_images = [
-    [
-        SG.Push(),
-        SG.Text("path to images folder"),
-        SG.Input(default_text="", key="-treatment_images-"),
-        SG.FolderBrowse()
-    ],
-    [
-        SG.Push(),
-        SG.Button("Load image list"),
-        SG.Push()
-    ],
-    [
-        SG.Listbox(values=[], change_submits=True, size=(40, 25), key="-image_list-"),
-        SG.VerticalSeparator(),
-        SG.Image(key="-current_image-")
-    ],
-    [
-        SG.Push(),
-        SG.Text("Image filename:"),
-        SG.Text("No image loaded", key="-image_filename-"),
-        SG.Push()
-    ]
-]
 
 layout = [
     [
@@ -977,7 +955,6 @@ layout = [
                 SG.Tab("Examination", layout_exams),
                 SG.Tab("Treatment", layout_treatments),
                 SG.Tab("Report", layout_reports),
-                SG.Tab("Images", layout_images),
             ]
         ], key="-tab_group-", expand_x=True, expand_y=True),
         SG.Push()
@@ -1061,7 +1038,6 @@ while True:
             window['-image_caption-'].update("")
             window['-report_images2-'].update(values=[])
             window['-report_images-'].update(values=[])
-            window['-image_list-'].update(values=[])
             window['-status_filter-'].update(values=status_list)
             window['-initial_status-'].update(values=status_list)
             window['-current_status-'].update(values=status_list)
@@ -1122,7 +1098,6 @@ while True:
         window['-image_caption-'].update("")
         window['-report_images2-'].update(values=[])
         window['-report_images-'].update(values=[])
-        window['-image_list-'].update(values=[])
         if values['-fiscal_year-'] != "" and values['-fiscal_year-'] != "Enter fiscal year":
             if len(values['-fiscal_year-']) == 4:
                 newer_df = new_df['ConsID'].str.startswith(values['-fiscal_year-'])
@@ -1153,6 +1128,7 @@ while True:
                 An_Index = df.loc[df['ConsID'] == ConsID].index.tolist()[0]
                 window['index_key'].update(f"{An_Index}")
                 window['-title-'].update(Title)
+                window['-current_status-'].update(values['-initial_status-'])
     if event == "-filter-":
         clear_fields()
         if values['-status_filter-'] != "":
@@ -1178,7 +1154,6 @@ while True:
         window['-image_caption-'].update("")
         window['-report_images2-'].update(values=[])
         window['-report_images-'].update(values=[])
-        window['-image_list-'].update(values=[])
     if event == '-load_record-':
         clear_fields()
         report_captions_dict = ""
@@ -1186,7 +1161,6 @@ while True:
         window['-image_caption-'].update("")
         window['-report_images2-'].update(values=[])
         window['-report_images-'].update(values=[])
-        window['-image_list-'].update(values=[])
         if values['-filtered_identifiers-'] != "":
             ConsID = values['-filtered_identifiers-']
             Status = new_df.loc[new_df['ConsID'] == ConsID, 'Status'].values[0]
@@ -1232,6 +1206,7 @@ while True:
             Treated_By = new_df.loc[new_df['ConsID'] == ConsID, 'Treated by'].values[0]
             Total_Actual_Time = new_df.loc[new_df['ConsID'] == ConsID, 'Total Actual Time'].values[0]
             Date_Completed = new_df.loc[new_df['ConsID'] == ConsID, 'Date Completed'].values[0]
+            conservation_summary = new_df.loc[new_df['ConsID'] == ConsID, "Conservation Summary"].values[0]
             if isinstance(Date_Completed, datetime.datetime):
                 Date_Completed = Date_Completed.strftime('%Y-%m-%d')
             Treatment_Images = new_df.loc[new_df['ConsID'] == ConsID, 'Treatment Images'].values[0]
@@ -1310,8 +1285,8 @@ while True:
                 window['-treatment_date-'].update(Date_Completed[:10])
                 window['-actual_time-'].update(Total_Actual_Time)
             window['-treatment_text_block-'].update(Treatment_Notes)
-            window['-treatment_images-'].update(Treatment_Images)
             window['-report_images_folder-'].update(Treatment_Images)
+            window['-summary-'].update(conservation_summary)
     if event == "-treatments_applied-":
         treatment_plan_dict = treatment_text_parser(values['-treatment_text_block-'])
         my_key = values['-treatments_applied-'][0]
@@ -1334,7 +1309,7 @@ while True:
     if event == "Add treatment":
         if values['-treatment_drop-'] != "":
             text_block = values['-treatment_text_block-']
-            text_block = f"{text_block}||{values['-treatment_drop-']}|Someone|1835-09-01|Enter text here|0.1"
+            text_block = f"{text_block}||{values['-treatment_drop-']}|Someone|{today}|Enter text here|0.0"
             if text_block.startswith("||"):
                 text_block = text_block[2:]
             window['-treatment_text_block-'].update(text_block)
@@ -1423,23 +1398,10 @@ while True:
             df.loc[int(values['index_key']), "Treated by"] = values['-treated_by-']
             df.loc[int(values['index_key']), "Total Actual Time"] = total_hours(treatment_plan_dict)
             df.loc[int(values['index_key']), "Date Completed"] = values['-treatment_date-'][:10]
-            df.loc[int(values['index_key']), "Treatment Images"] = values['-treatment_images-']
+            df.loc[int(values['index_key']), "Treatment Images"] = values['-report_images_folder-']
+            df.loc[int(values['index_key']), "Conservation Summary"] = values['-summary-']
             writer = df.to_excel(values['-spreadsheet-'], sheet_name="Conservation Reports", index=False)
             print("data saved")
-    if event == "Load image list":
-        try:
-            files_list = os.listdir(values['-treatment_images-'])
-            image_list = [f for f in files_list if os.path.isfile(os.path.join(values['-treatment_images-'], f)) and f.lower().endswith(supported_images)]
-            if len(image_list) == 0:
-                SG.popup_error("No images found")
-            else:
-                window['-image_list-'].update(values=image_list)
-        except:
-            SG.popup_error("Unable to access images. Is the directory path correct?")
-    if event == "-image_list-":
-        filename = os.path.join(values['-treatment_images-'], values['-image_list-'][0])
-        window['-current_image-'].update(data=convert_image(filename, first=True))
-        window['-image_filename-'].update(filename.split("\\")[-1])
     if event == "Load report images":
         try:
             report_files_list = os.listdir(values['-report_images_folder-'])
@@ -1488,7 +1450,7 @@ while True:
             treated_by = "Nobody"
         treatment_date = values['-treatment_date-']
         if treatment_date == "":
-            treatment_date = "1835-09-01"
+            treatment_date = today
         treatment_notes = values['-treatment_notes-']
         if treatment_notes == "":
             treatment_notes = "No notes yet"
@@ -1497,13 +1459,20 @@ while True:
             actual_time = "0"
         new_list = [treated_by, treatment_date, treatment_notes, actual_time]
         print(new_list)
-        treatment_plan_dict[values['-treatment_drop-']] = new_list
+        treatment_plan_dict[values['-treatments_applied-'][0]] = new_list
         temp_text = ""
         for key in treatment_plan_dict.keys():
             temp_text = f"{temp_text}{key}|{treatment_plan_dict[key][0]}|{treatment_plan_dict[key][1]}|{treatment_plan_dict[key][2]}|{treatment_plan_dict[key][3]}||"
         temp_text = temp_text[:-2]
         window['-treatment_text_block-'].update(temp_text)
         window['-total_actual_time-'].update(total_hours(treatment_plan_dict))
+        tx_date_list = set()
+        for key in treatment_plan_dict.keys():
+            tx_date_list.add(treatment_plan_dict[key][1])
+        tx_date_list = list(tx_date_list)
+        tx_date_list.sort()
+        tx_date_list.append("All dates")
+        window['-treatments_applied_date-'].update(values=tx_date_list)
     if event == "-treatment_drop-":
         if values['-treatment_drop-'] in treatment_plan_dict.keys() and treatment_plan_dict[values['-treatment_drop-']] != []:
             window['-treated_by-'].update(value=treatment_plan_dict[values['-treatment_drop-']][0])
@@ -1513,7 +1482,7 @@ while True:
         else:
             treatment_plan_dict[values['-treatment_drop-']] = ['placeholder','placeholder','placeholder','placeholder']
             window['-treated_by-'].update(value="Nobody")
-            window['-treatment_date-'].update(value='1835-09-01')
+            window['-treatment_date-'].update(value=today)
             window['-treatment_notes-'].update(value='No text yet')
             window['-actual_time-'].update(value='0')
         print(treatment_plan_dict)
