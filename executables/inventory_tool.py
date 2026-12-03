@@ -4,8 +4,13 @@ import requests
 from datetime import datetime
 from pdfme import build_pdf
 import configparser
+import barcode
+from barcode.writer import ImageWriter
+import os
 
 my_icon64 = b'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAABmJLR0QA/wD/AP+gvaeTAAAAB3RJTUUH6AcSEw0o4Ii71QAAFupJREFUeNrdm31wHPWZ5z/9Ou+S5kUv1siKXyUMwbK9GIOzxpjXZIOBBbLOS6WccFtcKpXKJhWKxEnV3RZJJZfbrbqlclfZ3FYRqGx8R0KSXSqsCcEsPgMWDtj4BRNb2Nb7WBppNO/T0z3dv/tDPZ2RLAu/cbfZrnpKo+menn6+z/d5+/2ekfjjOhRAd19XAedKbyj9ESgtAWo4HG556KGHPt7W1rZDUZT40NDQj3bv3v00UPv3CIDkWtu/ZcuWnr6+vk+1tLT8hSRJ3blcjqmpKbNYLHL06NHewcHBwSv5IvXfoOJaKBSK3n///R/t7Oz8ZCAQuN2yLC2dTpNOp7EsCyGELoSgq6vrwcHBwf92Ja6g/huyduDmm29es379+k9Go9GHFEVZWiwWGRsbY82aNVSrVcbGxhBCeOLz+e4F/gdg/DG6gAxowWAwftddd32su7v7L8Lh8DZJkrRcLke1WuXuu+/mjjvuoLm5mUKhwNe//nUGBwcbQaidPn16/enTp98BxB8DA+rWDq1bt+7Da9eu/UQsFntQ07Qu0zRJpVLkcjls20ZRFJYvX05zczMAkUiE7373u3zta19jdHS0DoDa2tr64OnTp98F7MtNK/+vrO33+/2dt9566ye3bt36n1avXv3XwWBwc7lcbjJNk5tvvpl8Pk86nUYIgW3bHDhwgL6+PhKJBAC2bZPJZHjnnXcQQpQqlcov0un0LzOZzMjlxgHpA7a2CoSvueaavt7e3k/E4/H7NE1LCiEwDIOmpiZ27NjBTTfdhKqqHs2Hh4c9mofDYb785S/z5ptv8vLLL1MqlYZKpdKvBgcHn5yYmBgAzCsJgtIHaO32devWbe/q6rovGAzeoiiK6jgOpmlSrVYRQqAoCt/85jdZv3699+FMJsOjjz5KKpVq9HXHsqyD2Wz2F6dOnfppuVyeBqzL9fsPAoC6tZuWL1++YdWqVTui0ejHVVXtkCQJIQTJZJI77riD3/72t7z33nuNkZzvfOc79PT0ADA2NsbTTz/Nvn37cBynaBjGixMTE08ODAy8CpSutPC52gDIQMDn8y1Zs2bNPR0dHduDweAtsiyrsiwjhGDFihU8/PDDnoL5fJ5du3YxMjIyh+Y7d+5k//79HDp0CMuyhkql0rMDAwNPZjKZQTfNOR+Un15WsQI0dXR0bFy2bNmft7S0fFxV1U5ZllFVFUVRPOVkWWbXrl1zaD49Pc1jjz3GuXPn5tC8UqkcyGQyPz1+/PivgMzVovnVAkAB/ECyp6dne2tr6z2BQGCLLMuKqqoEg0Fuuukmtm3bxjPPPOPR3HEc/H4/3/72t1m9ejVCCI4cOcLu3bs5duwYQohCqVR6YXh4+B+Gh4cPfhA0vxIAJLf7iiYSiY0dHR33NzU1fUxV1SWyLOP3+/H7/WzcuJEvfOELxGIxj+bf+ta3PJo7jkMkEmH79u3s3buXsbExLMs6mcvlnjtz5sxTmUxmCKh8UDS/HAAUIAR0d3d339PS0vKxQCDwEVmWFU3TCIfDBAIB6n6uKAq7du2ir69vDs2/8Y1veDR3HAfHcSzDMF6dnp7+5+PHj//Mpbn5QdP8UipBHxAPh8M3t7a23hsOh++sW1vTNJqbmwmFQgCeUvWi5fvf/z6PP/44q1atwjAM3nzzTRRFwXEcbNueLhQKL42MjDw5MjLyBlC83MptnvEkFzxxNRgQjsfjO+Px+Gc1TbsBUFRVpaWlhWg0is/nm9OI1KUOghCCSCTC5s2b2bdvH8ViEdM0T83MzPzq+PHjT1ar1ZGLXMSQ5onsiuoGXw3w67oe7O3t7TIMY2pgYOC0GzucKwGgo6Wl5R937ty5/qWXXgovWbJEj0ajHs0vJI0AuGIWi8VXUqnU/x4YGPgXYMaN5iyglNKwyqMD/lAo1JRMJjtjsVgyEonEQ6FQazAYjPl8voTf74/5fL6YpmkJIGaapmKapjk+Pv72b37zm08ZhnHmSgBojkQiT6iqunP58uXV1atX+xZTfD4Itm2fm5mZ2TM4OPjTiYmJY24kr1stAATj8XhbPB5PBoPB9lAolAgEAnG/3x/1+XxRXdfjmqbFJEnqcBxHqdVq2LaNZVlYluVVkNVqFcMwqNVqc55hfHz8hlwud+hS3aExBlQMw3gtHA7vLJfLvgUsu6AYhnFycnKyP5PJnAgGg8G2trb7u7u7H9Y0rUXX9ZiqqiFN02KKoiyRJEkG5sQOwzAoFouesrZtI4RAkiRisRjVapVsNut95itf+Qpr164lkUiQyWT4zGc+gxDisou6RgAsy7IOCiHOZjKZ5RcDQD6fL9dqtd6WlpbeegqUZRlJkrxAWVes8XOqqpJIJEgkEui6Tn9/v3du27ZtPProo8TjcRRFYceOHWQyGRzHIZFI8LnPfQ5ZlgH45S9/2eiCVwyAAEZt237LsqzlhUKBUCjEYkCEQqHgQu4QiURYtWoV8XictrY2XnjhBa+50TSN559/nmAwCMDPfvYzXn/9de/z27dvp62tDYDh4WHeffdd79ztt9/uKQ+wZ88e7/muVhosmqZ5UFXVhzKZDIFA4EKBbtF48PnPf55777139obFIj/5yU+8e2zatMlTHuCll17yzoVCITZt2uSde/HFF+d899133+2dO3HiBGfPnvXOuUH1igGwqtXqa4FAIJ3NZluXLFlyyQBIksSWLVu8G7766qte+yuE4NZbb51TLB0+fNi7/5YtW9B1fUEAfD4fExMTPPXUU4yPj/PWW2/NeS7Lsq4KAxygAORyuVyrbdvnFT3vJ+vWrSMajXo3fPnll73Papo2B5y9e/d60dxxHIrFIt/73vcYGxtjcnKy3isghKBcLvPVr371gs9ytRhQv5Fcq9WwLMvr7B544AEeeOABdu7ciWEYFwSgbuFcLkcqleLAgQNzANi1axfnzp1jYmKCXC43x3X27t17wfqibohFzl89AHw+n1yr1XAch/qCxtatWwmHwzSmsYXkxz/+MU888QSGYZx3XS6XY//+/YvGj0ZZCIB6BSWEwG645mqkQe+9QCAg1fNx/UF+8IMf4DgOpVJpUReYnJx8v0pxUeVt254DgCwECUkiJklEZRm/LCNLEs2trQQTCWp+P6fGx3nn5Mn4e5XKFXeDErBxzZo1z9q2vTSZTHoMuBylLvb6+Yrbtg1C0A4sUxQCioKmKGiyjOICUK812lesYOl11xFbutTOTU+/8MaLLz7y3197bfxyl8UlYGl3d/cOVVWb/H7/ZSt1sdc3Km/bNoFAgGRHB6uBdtsmoGn4VRVfXTTNe60rCtVcjkI6jaKqcldvb88Nd931pQ3t7ca/9Pe/ftkxQFEUSdf1K7bsQtcqikJHRwddXV0kk0ni8TiRSIRyuUw+n6dSLHLyuefQymV8uo6mquiShE9R0F0mqC4LABwhsEslhvr7sQ2DFTfe6Lvrs5/9m2c6O2959rHH/vzn79N2LwjA/Jr9UgGIRCIkk0mSySRdXV10dXXR1NSEEIJarcb4+DgjIyOcPn2avXv3Mj4+jmVZOI7DCkmiS9fRVRVNkmiJRpmZniboMkFTVTRZRnVLbkcIaraNaduMHToEQiABm7dv3x4Mh1+/7otfvPmvF2mT1Qu4xaIAqKpKa2srnZ2ddHZ2kkwmaW9vR1VVZFkmm80yMjLCyMgIr7/+OoODgxQKhTmg1SlfF8dxaBaChK6jKwqqa21RLqNFIlQMg5Cu43eprykKshufTNtGtW3kWo3xw4dRZBlV17nxz/7sRuuJJ17ir/7qtkvdGzwPgDVr1vDpT3969gtNk/HxcUZHRzlz5gyvvPIK6XT6kiL+fOVt26a9wbp1kYSgvbmZk8UiYcchCOiK4sUARwjUWs1zCYRg5NAhVL8fXzDIbZ/61Lanp6f/687HH3/sohkguSHWcRwhhJCEEBw/fpxdu3a9rzs0NUXIZmcLnEQiTjo9dR4wCykfEoKgLKMryqwF3YivyDLk8yxdupTpsTFCqoqlqoTdaxs7OUcIT0YOHcIXDhOKRrnvS1969G8nJn796I9+9H8WtPQCy1FyfTNyfnHiOA7NLc1z/td9Oh/ZsplotIWe3h4CgQDXXNOLJMusXLWCLbd8hM5kJ5tuuhFN186L/I7jEKnvl8syiiQhu1J/vSIcxg6FKFgWhm1jOA6OEIjZoIUiSWiyPCuKglOtMvL225w9fJjM+Lh020MP/erWBQy+UBrs6erq+oQkSX7btj0GzKn31/ehKgrBYIC1fR+mo6MdhGBJ5xLy+TzXXX8tiqoQDATQdY2hwWGSyU6m0lPk83mq1ep5IHQoCmFVJaJpszm/HvHdqG8bBj19fbw9MECLrs8qrCjeqqgjBE4DC4QQlPN5bCHQQyGu/dM/DbTEYrFn9+7d834ArHIB8Nm2LRzHOQ+AvnXXk2hNEAgGMU2Tyck0g2eHcYTD4OAQgYAf0zQZGx1jcnKKdDpNajzF9PQ0lUrFo3+j67SrKmFVJaRps0q7iquyPPtakmYLorY2MpOTBHQd4cYD0UB9u+5m7v+Zc+fwRSIEmpq45sYbNzjHj/+gf3DQuBgG6LVazRFCyPN9WNd1JifSGIaBpqqMj58jm82Sz+cp5AsMD48wOjJGLpejVCph2zb1Nb6FXMpxHNo1jaCmEVbVOYo3xgPbMLhuwwbeGhjA5yovuy7Q6P/zxahUCDQ303XttbKiqsuf2bPn2YtNg6IxbdUBePvwkcsukOaD0Hg97nrC/EO4vi6EYOrECbbdeSev7dmDT5JQAM0FoH5d3ZL1OJIdHWXs97+nfeVKNtx224OfW7bM/5TLgoWC4JxC6HJkoc7u/a6vLbCo7yleX5MQguLMDMlwmFBHB3nTpFyrUbHtOb6PEOACKbl9w/jJk4ydOoUeCKh3PvLIty6UBeoMkBoZcLlKvd/5Rqm57a1db30bQWj0ccdh+M03ufOee0hXKhRNk5JbRc5hQcM6oSRJ5CcmODcwwPjAAD0bNvyHC8UAGVjT1dX1EKAYhuE4jqNczSbIcRyi0Sh9fWvZ/JHN3HDDDaxbv47qzAxOuUxQVfEpipf+GlOi7CpTq1bpSCZJlctUZmZQ3fTn9QYXiAWWbdPU1sY1mzZFWtLp3f967Fhm0RjgpsHLboIkSWLZsmWsW9/H8hUraGlpQdN0IuEIkiRhmSb1Acjm9nam0mms+r3r6a2B/nUGSLLMmf5+tt15J7v//u/xqyoBRcGvqn9gQcM96sfU8DCTQ0Nk02nWbNz4VXbv/qK6mAtcSNmF3tM0jWuvXcP111/PkmQnsViM9rYOkl1dfKi7m6ZIhGq16ilcF29baulSUseOYTqOl9fPo78QSC4I5UIBMhkCsRilchmfZaG623hz4sF8EEZGSA8NsbS39x7gPAAa9+3mZIFGicVifPjD19HT20Mi0UqkqYnupd0kk0mWfehDqOrFjx/Wg5Tm86GEw1QNg6pto8ryHMVlx8GpbynLMsJxGH7rLVb39nK8v5+gomCqqpcSG4Nn4zE9Nsb0+DhrNm/uvBXOf1JFUbz3GgPWxhs38tGPfZR4LE4y2UWyM0ky2Xlpy0+uspIkIcuyJ4qioKoqobY2jLNnMWybgEtnx3FwJMmzPkKA4yAkiWI2S7Knh/2GQbOuE6zVCLgNkjOPCXUgZs6dI5NKgSQp9z7yyG3qYqtEjQxoa23jLx/+S29g0TBmi6lDhw7R09NDoVDg2LFj3H777SiKckEAbNvGNE3K5TKVSoVyuYxhGFSrVYIdHeTPnqVcq9Gk6yjzFLFd5ZFlz8K5M2eId3RQyecpWxZa3Q0aeoXGOgIgl06TnZxk+fXXP3geALIsawsxwHFms/S+ffvo7+9nw4YNhEIhUqkUxWKR0dFRurq6KJfLRCIR7362bVOtVjFNE8MwyGQyZLNZCoUCxWKRSqVCpVLBNE2EJCGFw5QrFUquT9tCIDnOHxYvZdljgJAk8lNTdLe28u7kJCFVJWDbKC5jPPDmgZCbmiI/NUUkFlsrXwwDGvfftm7dyqpVq5AkiSNHjqCqKtlslhUrVqBpGn6/H4BarUahUGBmZoaZmRlP8Xw+T6FQoFQqUSqVKJfLVKtVLMuiVquhJhKULYtSrYbtWnFOanMcr16oOQ5WrUZ7MEhZCIxajWrj5+bVBnUditkshWwWfyjUfV4QlBt2H+cHwfrR2tpKtVpl69atrFy5Ep/PN6d6q9O6Uer7+sVikWKx6ClfP2eaJpZlIQUC1DSNomURUFVaJMnr0b0ACAh3z0ISgvy5c7S2tmLkclTcACoWqAPqIJQLBcr5PJqut6iLLZLMT3n145ZbblnQx4UQlEol0uk0R44coaenB9u2qVQqHhDlctmTRnBM06RUKjEzM4Mly8jVKn7TxK8oBF1KNwZA0RBQjVKJrkSCd9JpgoqC7hZQCwVCBzBKJYxSCUXTAgvFgAWDYD0GlMtlDh48yKZNmyiVSvh8Po4cOUIsFuPo0aNew9PU1EQ2m0VVVc/PK5WKN+WRz+cZHR1lYmKCVCrF6OgoxWLRe441zc34FQXdNGdXftzvR5IQLgskt9hygGZJwgQqto0uy/jr2aDBjepA1Gwbs1pF9fmkRRlwXrcG/PrXv2bt2rVMTk4yPDxMc3MzuVyOeDxOIpHwlr7z+TyKomBZFoZhMDQ0RCqVIpVKcfDgQY4ePeqButAxWi7P9v+ShC7LtPh8f8gALgvqLiAB+elp2qJRSrkcOsy6wTzlnYbCyrYsapZ1fjssSdKiQfC+++5j//79ns+uWLGCqakpIpGINw47ODhIOp3m7bffpr+/n+eee45MJnNJNUPBssiaplBlWVLdZbKIri/oAhJgGwadsRgH02kCioJeq6HOywZi3t9cJmNfqBK8YBocGBigubmZG264AUmSyOVyRKNRUqkUb7zxBj/84Q85ceLE5exTCneMznD/VgZLpZpPUZarkqRIkoQAmtyVoEYXqKdIM5cj3txMsVicncxqLKbmAWEDk6nU+EIxYMEs4A4RoSgKQ0NDHDhwgJ///Of09/cvGCgv4qgAOXceYQYYd8fp5PosoCOEf7xcrsmS1IvX4UNE0+a4AHUWmCYdoRDvZLP4XdZI81aLHSFAUUBRGBsc/M2F5gPOY8Dzzz/vTW0t1Pm9z1F1x2KngXPASWC0YX6wPifocweyfa5oOcsaDVarJQn+BPDyf1jT0OoDWW4ccGdyiEUiFMtlFHc3ud5F1gGQfD4sx8mfOXRo10IMkBZiwPydnUUUd4A0kALGgN8DB4BJV+H6jysala3/rQOhuqIApCqVY35ZzgohbnOEkGqOg+k4hFWVgNvOSA1+lPD5+L1loQFCVVFdFtQch4ptEwkGnXOjo//5f77yytSiDBBCiAu1w/OonAKGgfeAV4AjwIQ7E2y5Q5M+ILiAletKaw2Kyw3PIQD7bKn0u1VNTe86pvkfa0JoluNQtW2CtdrsbrG7YSoAu1KhJRRiPJsttvp84aAbCwzbpmrbtaAsf/vv/umf/m6hRVFhmuawaZpjuq4n509jCiEcIcSUq+xp4LCr8Kjry8YiP3KoutKYbtV5Vq8r3mhQ250or76Xz+9f19Lyi7Jl7TYdZ0nVtjFUFZ9t45NltHqXCQQkiUQ4/Iv3ZmaqfkXpa9L1qAZHHUn6L//rd797a7Fx+bCu67evXLnym6dOnep2HGdKCDEMnHCVPeX6c9l9sCud+r7k409As2Kxv7Fte6cmyy0+RUF3AVBcAJjdOHWEqi797cjI+KX+XkAFVrlUnQDyrrK1/5+z/QsBIaLRR4Qk3YMQvYokNcmSpCqyPKXAYQWe3JdO71nsHv8XeocuVWnmKcEAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjQtMDctMThUMTk6MTM6NDArMDA6MDBa36sSAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDI0LTA3LTE4VDE5OjEzOjQwKzAwOjAwK4ITrgAAAABJRU5ErkJggg=='
+
+my_barcodec = barcode.get_barcode_class("code39")
 
 space_dict = {'LittleMS': 2.5,
               "MS": 5.0,
@@ -584,6 +589,290 @@ reshelving_layout = [
         SG.Push(),
     ],
 ]
+barcode_shelves_shelf = [
+    [
+        SG.Push(),
+        SG.Text("Single shelf"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Filter by Floor/Room", key='-barcode_shelves_shelf_filter-'),
+        SG.Text("Floor:"),
+        SG.Combo(values=[''], default_value='', key="-FLOOR3-", enable_events=True, size=(25,5)),
+        SG.Text("Room:"),
+        SG.Combo(values=[''], default_value='', key="-ROOM3-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE3-", enable_events=True, size=(25,5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION3-", enable_events=True, size=(25,5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF3-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate Single Shelf Barcode", key='-barcode_shelves_shelf_generate-'),
+        SG.Push()
+    ]
+]
+barcode_shelves_section = [
+    [
+        SG.Push(),
+        SG.Text("Single Section"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Filter by Floor/Room", key='-barcode_shelves_section_filter-'),
+        SG.Text("Floor:"),
+        SG.Combo(values=[''], default_value='', key="-FLOOR4-", enable_events=True, size=(25,5)),
+        SG.Text("Room:"),
+        SG.Combo(values=[''], default_value='', key="-ROOM4-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE4-", enable_events=True, size=(25,5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION4-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate Single Section Barcodes", key='-barcode_shelves_section_generate-'),
+        SG.Push()
+    ]
+]
+barcode_shelves_range = [
+    [
+        SG.Push(),
+        SG.Text("Range of Shelves"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Filter by Floor/Room", key='-barcode_shelves_section_filter-'),
+        SG.Text("Floor:"),
+        SG.Combo(values=[''], default_value='', key="-FLOOR5-", enable_events=True, size=(25,5)),
+        SG.Text("Room:"),
+        SG.Combo(values=[''], default_value='', key="-ROOM5-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Text("Beginning of Selection"),
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE5-", enable_events=True, size=(25,5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION5-", enable_events=True, size=(25,5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF5-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Text("Ending of Selection"),
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE6-", enable_events=True, size=(25, 5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION6-", enable_events=True, size=(25, 5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF6-", enable_events=True, size=(25, 5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate Range of Barcodes", key='-barcode_shelves_range_generate-'),
+        SG.Push()
+    ]
+]
+
+barcode_shelves = [
+    [
+        SG.Push(),
+        SG.Text("Generate Barcode for shelves"),
+        SG.Push()
+    ],
+    [
+        SG.TabGroup([
+            [
+                SG.Tab("Single shelf", barcode_shelves_shelf),
+                SG.Tab("Single Section", barcode_shelves_section),
+                SG.Tab("Range of Shelves", barcode_shelves_range),
+            ]
+        ])
+    ]
+]
+barcode_containers_single = [
+    [
+        SG.Push(),
+        SG.Text("Single Container Barcode"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Text("Container identifier"),
+        SG.Input("", key="-container_identifier-"),
+        SG.Button("Filter data by container identifier", key='-container_identifier-filter-'),
+    ],
+    [
+        SG.Text("Container identifier options:"),
+        SG.Combo([''], default_value='', key="-container_identifier_options-", enable_events=True, size=(25,5)),
+        SG.In("", readonly=True, key="-container_identifier_option_selected-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate selected barcode", key="-barcode_container_single_generate-"),
+        SG.Push()
+    ]
+]
+barcode_containers_shelf = [
+    [
+        SG.Push(),
+        SG.Text("Container barcodes by shelf"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Filter by Floor/Room", key='-barcode_containers_shelf_filter-'),
+        SG.Text("Floor:"),
+        SG.Combo(values=[''], default_value='', key="-FLOOR7-", enable_events=True, size=(25,5)),
+        SG.Text("Room:"),
+        SG.Combo(values=[''], default_value='', key="-ROOM7-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE7-", enable_events=True, size=(25,5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION7-", enable_events=True, size=(25,5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF7-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate Shelf of Barcodes", key='-barcode_container_shelf_generate-'),
+        SG.Push()
+    ]
+]
+barcode_containers_range = [
+    [
+        SG.Push(),
+        SG.Text("Container barcodes by range of shelves"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Filter by Floor/Room", key='-barcode_containers_range_filter-'),
+        SG.Text("Floor:"),
+        SG.Combo(values=[''], default_value='', key="-FLOOR8-", enable_events=True, size=(25,5)),
+        SG.Text("Room:"),
+        SG.Combo(values=[''], default_value='', key="-ROOM8-", enable_events=True, size=(25,5)),
+    ],
+    [
+        SG.Text("Beginning of Selection"),
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE8-", enable_events=True, size=(25, 5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION8-", enable_events=True, size=(25, 5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF8-", enable_events=True, size=(25, 5)),
+    ],
+    [
+        SG.Text("Ending of Selection"),
+        SG.Push(),
+        SG.Text("Range: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-RANGE9-", enable_events=True, size=(25, 5)),
+        SG.Text("Section: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SECTION9-", enable_events=True, size=(25, 5)),
+        SG.Text("Shelf: ", enable_events=True),
+        SG.Combo(values=[''], default_value='', key="-SHELF9-", enable_events=True, size=(25, 5)),
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate range of containers barcodes", key='-barcode_containers_range_generate-'),
+        SG.Push()
+    ]
+]
+barcode_containers_txNumber = [
+    [
+        SG.Push(),
+        SG.Text("Container barcodes by TX number"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Text("TX# or root identifier"),
+        SG.Input("", key="-container_range_identifier-"),
+        SG.Button("Pull matching containers", key='-container_txNumber_pull-'),
+    ],
+    [
+        SG.Checkbox("Print all barcodes"),
+        SG.Push(),
+        SG.Table(
+            values=([["x", "y"]]),
+            headings=['Container identifier', 'Barcode number'],
+            justification='left',
+            key="-container_table-",
+        ),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Button("Generate barcode selection", key='-barcode_containers_txNumber_generate-'),
+        SG.Push()
+    ]
+]
+barcode_containers = [
+    [
+        SG.Push(),
+        SG.Text("Generate Barcode for containers"),
+        SG.Push()
+    ],
+    [
+        SG.TabGroup([
+            [
+                SG.Tab("Single container", barcode_containers_single),
+                SG.Tab("All containers on a single shelf", barcode_containers_shelf),
+                SG.Tab("All Containers on range of shelves", barcode_containers_range),
+                SG.Tab("All containers for a TX#", barcode_containers_txNumber)
+            ]
+        ])
+    ]
+]
+barcode_manual = [
+    [
+        SG.Push(),
+        SG.Text("Generate single barcode by manual entry"),
+        SG.Push()
+    ],
+    [
+        SG.Push(),
+        SG.Text("Text to convert to barcode"),
+        SG.Input(size=(50, 1), enable_events=True, key="-barcode_manual-"),
+        SG.Button("Generate barcode", key="-barcode_manual_generate-"),
+    ],
+
+]
+barcode = [
+    [
+        SG.TabGroup([
+            [
+                SG.Tab("Generate Barcode labels for shelves", barcode_shelves),
+                SG.Tab("Generate Barcode labels for containers", barcode_containers),
+                SG.Tab("Generate Barcode manually", barcode_manual),
+            ]
+        ]),
+        SG.Push()
+    ],
+    [
+        SG.Checkbox("Check here to generate graphics only", key="-barcode_graphic-", tooltip="If you do not check this box the tool will attempt to generate and send to a zebra label printer"),
+        SG.Push(),
+        SG.Text("Path to output folder"),
+        SG.Input(size=(50, 1), enable_events=True, key="-barcode_graphic_folder-"),
+        SG.FolderBrowse()
+    ]
+]
 
 layout = [
     [
@@ -628,6 +917,7 @@ layout = [
                 SG.Tab("Inventory Management", inventory_layout),
                 SG.Tab("Container search", container_layout),
                 SG.Tab("Find where stuff goes", reshelving_layout),
+                SG.Tab("Barcodes", barcode)
             ]
         ], key='-tab_group-', expand_x=True, expand_y=True),
         SG.Push()
@@ -1354,6 +1644,10 @@ while True:
                 window['-OUTPUT-'].update("need to log into Aspace system to make update\n", append=True)
         else:
             window['-OUTPUT-'].update("check enable edit to proceed\n", append=True)
+    if event == "-barcode_manual_generate-":
+        output_filepath = os.path.join(values['barcode_graphic_folder'], values['-barcode_manual-'])
+        my_barcode = my_barcodec(values['-barcode_manual-'], writer=ImageWriter())
+        full_barcode = my_barcode.save(output_filepath, options={'module_width': 0.3, 'format': "JEPG"})
     if event == "Close" or event == SG.WIN_CLOSED:
         break
 window.close()
