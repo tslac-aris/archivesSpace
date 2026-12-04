@@ -797,7 +797,7 @@ barcode_containers_range = [
 barcode_containers_txNumber = [
     [
         SG.Push(),
-        SG.Text("Container barcodes by TX number"),
+        SG.Text("Container barcodes by TX number or accession number"),
         SG.Push()
     ],
     [
@@ -835,7 +835,7 @@ barcode_containers = [
                 SG.Tab("Single container", barcode_containers_single),
                 SG.Tab("All containers on a single shelf", barcode_containers_shelf),
                 SG.Tab("All Containers on range of shelves", barcode_containers_range),
-                SG.Tab("All containers for a TX#", barcode_containers_txNumber)
+                SG.Tab("Containers for a TX#", barcode_containers_txNumber)
             ]
         ])
     ]
@@ -1644,10 +1644,22 @@ while True:
                 window['-OUTPUT-'].update("need to log into Aspace system to make update\n", append=True)
         else:
             window['-OUTPUT-'].update("check enable edit to proceed\n", append=True)
+    #todo container barcoding section
+    if event == "-barcode_container_single_generate-":
+        print("something")
+    if event == "-barcode_container_shelf_generate-":
+        print("something")
+    if event == "-barcode_containers_range_generate-":
+        print("something")
+    if event == "-container_txNumber_pull-":
+        print("something")
+    if event == '-barcode_containers_txNumber_generate-':
+        print("something")
     if event == "-barcode_manual_generate-":
-        output_filepath = os.path.join(values['barcode_graphic_folder'], values['-barcode_manual-'])
-        my_barcode = my_barcodec(values['-barcode_manual-'], writer=ImageWriter())
-        full_barcode = my_barcode.save(output_filepath, options={'module_width': 0.3, 'format': "JEPG"})
+        output_filepath = os.path.join(values['-barcode_graphic_folder-'], values['-barcode_manual-'].replace("/" ,""))
+        window['-OUTPUT-'].update(values['-barcode_manual-']+"\n", append=True)
+        my_barcode = my_barcodec(values['-barcode_manual-'], writer=ImageWriter(), add_checksum=False)
+        full_barcode = my_barcode.save(output_filepath, options={'module_width': 0.3})
     if event == "Close" or event == SG.WIN_CLOSED:
         break
 window.close()
