@@ -7,6 +7,7 @@ import configparser
 import barcode
 from barcode.writer import ImageWriter
 import os
+import errno
 
 my_icon64 = b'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'
 
@@ -33,6 +34,14 @@ space_dict = {'LittleMS': 2.5,
               "Top of Shelf": 12.0,
               "Unavailable for standard use": 0.0}
 eligible_list = ['RS', 'MS', 'LittleMS', 'no value']
+
+def create_directory(filename):
+    if not os.path.exists(os.path.dirname(filename)):
+        try:
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
+        except OSError as exc:
+            if exc.errno != errno.EEXIST:
+                SG.popup_error_with_traceback("Error creating report directory", exc)
 
 def make_dict_from_config(config_section):
     if values['-config_file-'] != "":
@@ -125,7 +134,7 @@ def storage_shelf(item):
         return ""
 
 #to manipulate data and calculate available storage
-def storage_space(location_dictionary):
+def storage_space(location_dictionary, min_width):
     eligible_list = ['RS', 'MS', 'LittleMS', 'no value']
     space_dict = {'LittleMS': 2.5,
                   "MS": 5.0,
@@ -167,7 +176,7 @@ def storage_space(location_dictionary):
                     else:
                         eligible_flag = False
                 if eligible_flag is True:
-                    if space >= 2.5:
+                    if space >= min_width:
                         #print(f"{location_dictionary[key]['room']}, {location_dictionary[key]['location_in_room']}: {space} linear inches")
                         new_space_dictionary[key] = location_dictionary[key]
                         aggregate += space
@@ -293,6 +302,14 @@ def dict_converter(dataframe):
         location_floor.append("")
         location_floor.sort()
         window['-FLOOR2-'].update(values=location_floor, size=(25,5))
+    if values['-FLOOR3-'] == "":
+        location_floor = list(set(location_floor))
+        location_floor.sort()
+        window['-FLOOR3-'].update(values=location_floor, size=(25,5))
+        window['-FLOOR4-'].update(values=location_floor, size=(25,5))
+        window['-FLOOR5-'].update(values=location_floor, size=(25,5))
+        window['-FLOOR7-'].update(values=location_floor, size=(25,5))
+        window['-FLOOR8-'].update(values=location_floor, size=(25,5))
     if values['-ROOM-'] == "":
         location_room = list(set(location_room))
         location_room.append("")
@@ -303,6 +320,14 @@ def dict_converter(dataframe):
         location_room.append("")
         location_room.sort()
         window['-ROOM2-'].update(values=location_room, size=(25,5))
+    if values['-ROOM3-'] == "":
+        location_room = list(set(location_room))
+        location_room.sort()
+        window['-ROOM3-'].update(values=location_floor, size=(25,5))
+        window['-ROOM4-'].update(values=location_floor, size=(25,5))
+        window['-ROOM5-'].update(values=location_floor, size=(25,5))
+        window['-ROOM7-'].update(values=location_floor, size=(25,5))
+        window['-ROOM8-'].update(values=location_floor, size=(25,5))
     if values['-RANGE_START-'] == "":
         location_range = list(set(location_range))
         location_range.append("")
@@ -314,6 +339,16 @@ def dict_converter(dataframe):
         location_range.append("")
         location_range.sort()
         window['-RANGE-'].update(values=location_range, size=(25,5))
+    if values['-RANGE3-'] == "":
+        location_range = list(set(location_range))
+        location_range.sort()
+        window['-RANGE3-'].update(values=location_range, size=(25,5))
+        window['-RANGE4-'].update(values=location_range, size=(25,5))
+        window['-RANGE5-'].update(values=location_range, size=(25,5))
+        window['-RANGE6-'].update(values=location_range, size=(25,5))
+        window['-RANGE7-'].update(values=location_range, size=(25,5))
+        window['-RANGE8-'].update(values=location_range, size=(25,5))
+        window['-RANGE9-'].update(values=location_range, size=(25,5))
     if values['-SECTION_START-'] == "":
         location_section = list(set(location_section))
         location_section.append("")
@@ -325,6 +360,16 @@ def dict_converter(dataframe):
         location_section.append("")
         location_section.sort()
         window['-SECTION-'].update(values=location_section, size=(25,5))
+    if values['-SECTION3-'] == "":
+        location_range = list(set(location_range))
+        location_range.sort()
+        window['-SECTION3-'].update(values=location_section, size=(25,5))
+        window['-SECTION4-'].update(values=location_section, size=(25,5))
+        window['-SECTION5-'].update(values=location_section, size=(25,5))
+        window['-SECTION6-'].update(values=location_section, size=(25,5))
+        window['-SECTION7-'].update(values=location_section, size=(25,5))
+        window['-SECTION8-'].update(values=location_section, size=(25,5))
+        window['-SECTION9-'].update(values=location_section, size=(25,5))
     if values['-SHELF_START-'] == "":
         location_shelf = list(set(location_shelf))
         location_shelf.append("")
@@ -336,6 +381,15 @@ def dict_converter(dataframe):
         location_shelf.append("")
         location_shelf.sort()
         window['-SHELF-'].update(values=location_shelf, size=(25,5))
+    if values['-SHELF3-'] == "":
+        location_shelf = list(set(location_shelf))
+        location_shelf.sort()
+        window['-SHELF3-'].update(values=location_shelf, size=(25,5))
+        window['-SHELF5-'].update(values=location_shelf, size=(25,5))
+        window['-SHELF6-'].update(values=location_shelf, size=(25,5))
+        window['-SHELF7-'].update(values=location_shelf, size=(25,5))
+        window['-SHELF8-'].update(values=location_shelf, size=(25,5))
+        window['-SHELF9-'].update(values=location_shelf, size=(25,5))
     return location_dictionary, item_dictionary, item_barcode_dictionary
 
 SG.theme("Purple")
@@ -490,8 +544,14 @@ inventory_layout = [
     ],
     [
         SG.Push(),
-        SG.Text("Needed linear inches: ", key="-INCHES_TEXT-"),
-        SG.In("", key="-INCHES-"),
+        SG.Text("Need space for: ", key="-INCHES_TEXT-"),
+        SG.Push(),
+        SG.Text("RS:"),
+        SG.In("", key="-INCHES_RS-"),
+        SG.Text("MS:"),
+        SG.In("", key="-INCHES_MS-"),
+        SG.Text("LittleMS:"),
+        SG.In("", key="-INCHES_LittleMS-"),
     ],
     [
         SG.Button("Calculate available Storage", key="-CALCULATE_STORAGE-"),
@@ -653,7 +713,7 @@ barcode_shelves_range = [
     ],
     [
         SG.Push(),
-        SG.Button("Filter by Floor/Room", key='-barcode_shelves_section_filter-'),
+        SG.Button("Filter by Floor/Room", key='-barcode_shelves_range_filter-'),
         SG.Text("Floor:"),
         SG.Combo(values=[''], default_value='', key="-FLOOR5-", enable_events=True, size=(25,5)),
         SG.Text("Room:"),
@@ -700,29 +760,6 @@ barcode_shelves = [
                 SG.Tab("Range of Shelves", barcode_shelves_range),
             ]
         ])
-    ]
-]
-barcode_containers_single = [
-    [
-        SG.Push(),
-        SG.Text("Single Container Barcode"),
-        SG.Push()
-    ],
-    [
-        SG.Push(),
-        SG.Text("Container identifier"),
-        SG.Input("", key="-container_identifier-"),
-        SG.Button("Filter data by container identifier", key='-container_identifier-filter-'),
-    ],
-    [
-        SG.Text("Container identifier options:"),
-        SG.Combo([''], default_value='', key="-container_identifier_options-", enable_events=True, size=(25,5)),
-        SG.In("", readonly=True, key="-container_identifier_option_selected-", enable_events=True, size=(25,5)),
-    ],
-    [
-        SG.Push(),
-        SG.Button("Generate selected barcode", key="-barcode_container_single_generate-"),
-        SG.Push()
     ]
 ]
 barcode_containers_shelf = [
@@ -797,7 +834,7 @@ barcode_containers_range = [
 barcode_containers_txNumber = [
     [
         SG.Push(),
-        SG.Text("Container barcodes by TX number or accession number"),
+        SG.Text("Container barcodes by TX number or accession number (select one or more containers)"),
         SG.Push()
     ],
     [
@@ -807,12 +844,13 @@ barcode_containers_txNumber = [
         SG.Button("Pull matching containers", key='-container_txNumber_pull-'),
     ],
     [
-        SG.Checkbox("Print all barcodes"),
+        SG.Checkbox("Print all barcodes", key="-container_table_printall-"),
         SG.Push(),
         SG.Table(
             values=([["x", "y"]]),
             headings=['Container identifier', 'Barcode number'],
             justification='left',
+            select_mode="extended",
             key="-container_table-",
         ),
         SG.Push()
@@ -832,10 +870,9 @@ barcode_containers = [
     [
         SG.TabGroup([
             [
-                SG.Tab("Single container", barcode_containers_single),
                 SG.Tab("All containers on a single shelf", barcode_containers_shelf),
                 SG.Tab("All Containers on range of shelves", barcode_containers_range),
-                SG.Tab("Containers for a TX#", barcode_containers_txNumber)
+                SG.Tab("Containers for a TX# or identifier", barcode_containers_txNumber)
             ]
         ])
     ]
@@ -866,8 +903,8 @@ barcode = [
         SG.Push()
     ],
     [
-        SG.Checkbox("Check here to generate graphics only", key="-barcode_graphic-", tooltip="If you do not check this box the tool will attempt to generate and send to a zebra label printer"),
-        SG.Push(),
+        SG.Text("Width of a bar in MM"),
+        SG.Input(default_text="0.2", key="-image_width-"),
         SG.Text("Path to output folder"),
         SG.Input(size=(50, 1), enable_events=True, key="-barcode_graphic_folder-"),
         SG.FolderBrowse()
@@ -950,8 +987,6 @@ while True:
     variables_dict["-SESSION_TOKEN-"] = values["-SESSION_TOKEN-"]
     variables_dict['-BOX_BARCODE-'] = values['-BOX_BARCODE-']
     variables_dict['-CIRCULATION_LOCATION-'] = values['-CIRCULATION_LOCATION-']
-    if values['-INCHES-'] == "":
-        values['-INCHES-'] = "0"
     variables_dict['circulation'] = ""
     if values['-REFERENCE_CHECKOUT-'] is True:
         variables_dict['circulation'] = "reference"
@@ -974,7 +1009,9 @@ while True:
     if event == "Load Spreadsheet" or event == "Reload Spreadsheet":
         window['-LOCATION_PROFILE_DROP-'].update(values=[''])
         window['-FLOOR-'].update(values=[''])
+        window['-FLOOR3-'].update(values=[''])
         window['-ROOM-'].update(values=[''])
+        window['-ROOM3-'].update(values=[''])
         window['-RANGE-'].update(values=[''])
         window['-SECTION-'].update(values=[''])
         window['-SHELF-'].update(values=[''])
@@ -1070,7 +1107,8 @@ while True:
                 new_inventory = new_inventory[an_inventory]
             new_data_set = dict_converter(new_inventory)
             location_dictionary = new_data_set[0]
-            new_space_dictionary = storage_space(location_dictionary)
+            min_width = 2.5
+            new_space_dictionary = storage_space(location_dictionary, min_width)
         else:
             print("fail")
             window['-OUTPUT-'].update("you need to load the spreadsheet first\n")
@@ -1087,7 +1125,16 @@ while True:
             new_inventory = new_inventory[an_inventory]
         new_data_set = dict_converter(new_inventory)
         location_dictionary = new_data_set[0]
-        old_space_dictionary = storage_space(location_dictionary)
+        math_text = float(values['-INCHES_RS-'])*13 + float(values['-INCHES_MS-'])*5 + float(values['-INCHES_LittleMS-'])*2.5
+        window['-INCHES_TEXT-'].update(f"Need space for {math_text} linnear inches")
+        min_width = 0
+        if float(values['-INCHES_RS-']) != 0:
+            min_width = 13
+        elif float(values['-INCHES_MS-']) != 0:
+            min_width = 5
+        elif float(values['-INCHES_LittleMS-']) != 0:
+            min_width = 2.5
+        old_space_dictionary = storage_space(location_dictionary, min_width)
         contiguous = 0
         locations_list = []
         window['-OUTPUT-'].update("arranging locations to look through\n", append=True)
@@ -1136,7 +1183,7 @@ while True:
                 if current_location == test1 or current_location == test2 or current_location == test3:
                     new_flag = False
                 if new_flag is True:
-                    if contiguous >= float(values['-INCHES-']):
+                    if contiguous >= float(math_text):
                         window['-INVENTORY_OUTPUT-'].update(f"{str(contiguous)} linear inches available starting at {starting_location}\n", append=True)
                         final_count = str(float(contiguous)/12).split(".")
                         storage_list = f"{storage_list}{str(contiguous)} linear inches ({final_count[0]}.{final_count[1][:2]} cubic ft.) available starting at {starting_location} thru {prior_location}\n"
@@ -1644,22 +1691,444 @@ while True:
                 window['-OUTPUT-'].update("need to log into Aspace system to make update\n", append=True)
         else:
             window['-OUTPUT-'].update("check enable edit to proceed\n", append=True)
-    #todo container barcoding section
-    if event == "-barcode_container_single_generate-":
-        print("something")
+    if event == "-barcode_shelves_shelf_filter-":
+        new_inventory = inventory_data
+        my_floor = values['-FLOOR3-']
+        my_room = values['-ROOM3-']
+        if values['-FLOOR3-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR3-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM3-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM3-'])
+            new_inventory = new_inventory[an_inventory]
+        new_data_set = dict_converter(new_inventory)
+        window['-FLOOR3-'].update(value=my_floor, size=(25, 5))
+        window['-ROOM3-'].update(value=my_room, size=(25, 5))
+    if event == "-barcode_shelves_shelf_generate-":
+        aggregated = f"{values['-RANGE3-']}, {values['-SECTION3-']}, {values['-SHELF3-']}"
+        new_inventory = inventory_data
+        if values['-FLOOR3-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR3-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM3-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM3-'])
+            new_inventory = new_inventory[an_inventory]
+        while aggregated.endswith(",") or aggregated.endswith(" "):
+            aggregated = aggregated[:-1]
+        an_inventory = new_inventory['location_in_room'].str.contains(aggregated)
+        new_inventory = new_inventory[an_inventory]
+        listy = new_inventory.columns
+        for row in new_inventory.itertuples():
+            pictionary = row_converter(row, listy)
+            short_dirpath = pictionary['location_in_room'].split(", ")
+            short_dirpath = f"{values['-ROOM3-']}/{short_dirpath[0]}, {short_dirpath[1]}"
+            my_barcode = pictionary['location_barcode']
+            output_filepath = os.path.join(values['-barcode_graphic_folder-'], short_dirpath, my_barcode.replace("/", ""))
+            create_directory(output_filepath)
+            my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+            full_barcode = my_barcode.save(output_filepath, options={"module_width": float(values['-image_width-'])})
+            window['-OUTPUT-'].update(f"{output_filepath} generated\n", append=True)
+        SG.popup(f"Generated barcode, stored at:\n\t{short_dirpath}\nunder parent directory {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
+    if event == "-barcode_shelves_section_filter-":
+        new_inventory = inventory_data
+        my_floor = values['-FLOOR4-']
+        my_room = values['-ROOM4-']
+        print(f"{my_floor}, {my_room}")
+        if values['-FLOOR4-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR4-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM4-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM4-'])
+            new_inventory = new_inventory[an_inventory]
+        new_data_set = dict_converter(new_inventory)
+        window['-FLOOR4-'].update(value=my_floor, size=(25, 5))
+        window['-ROOM4-'].update(value=my_room, size=(25, 5))
+    if event == "-barcode_shelves_section_generate-":
+        aggregated = f"{values['-RANGE4-']}, {values['-SECTION4-']}"
+        new_inventory = inventory_data
+        if values['-FLOOR4-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR4-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM4-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM4-'])
+            new_inventory = new_inventory[an_inventory]
+        while aggregated.endswith(",") or aggregated.endswith(" "):
+            aggregated = aggregated[:-1]
+        an_inventory = new_inventory['location_in_room'].str.contains(aggregated)
+        new_inventory = new_inventory[an_inventory]
+        listy = new_inventory.columns
+        list_of_shelves = set()
+        for row in new_inventory.itertuples():
+            pictionary = row_converter(row, listy)
+            short_dirpath = pictionary['location_in_room'].split(", ")
+            short_dirpath = f"{values['-ROOM4-']}/{short_dirpath[0]}, {short_dirpath[1]}"
+            my_barcode = pictionary['location_barcode']
+            output_filepath = os.path.join(values['-barcode_graphic_folder-'], short_dirpath,
+                                           my_barcode.replace("/", ""))
+            create_directory(output_filepath)
+            my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+            full_barcode = my_barcode.save(output_filepath, options={"module_width": float(values['-image_width-'])})
+            window['-OUTPUT-'].update(f"{output_filepath} generated\n", append=True)
+            list_of_shelves.add(short_dirpath)
+        list_of_shelves = list(list_of_shelves)
+        list_of_shelves.sort()
+        list_of_shelves_text = ""
+        for item in list_of_shelves:
+            list_of_shelves_text += f"\n\t{item}"
+        SG.popup(f"Generated barcode, stored at:{list_of_shelves_text}\nunder parent directory {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
+    if event == "-barcode_shelves_range_filter-":
+        new_inventory = inventory_data
+        my_floor = values['-FLOOR5-']
+        my_room = values['-ROOM5-']
+        if values['-FLOOR5-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR5-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM5-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM5-'])
+            new_inventory = new_inventory[an_inventory]
+        new_data_set = dict_converter(new_inventory)
+        window['-FLOOR5-'].update(value=my_floor, size=(25, 5))
+        window['-ROOM5-'].update(value=my_room, size=(25, 5))
+    if event == "-barcode_shelves_range_generate-":
+        aggregated = f"{values['-RANGE5-']}, {values['-SECTION5-']}, {values['-SHELF5-']}"
+        aggregated2 = f"{values['-RANGE6-']}, {values['-SECTION6-']}, {values['-SHELF6-']}"
+        my_floor = values['-FLOOR5-']
+        my_room = values['-FLOOR5-']
+        if values['-FLOOR5-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR5-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM5-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM5-'])
+            new_inventory = new_inventory[an_inventory]
+        list_of_lists = [aggregated, aggregated2]
+        current = aggregated
+        try:
+            range = int(values['-RANGE5-'].split(" ")[-1])
+            end_range = int(values['-RANGE6-'].split(" ")[-1])
+        except ValueError as e:
+            SG.popup_error_with_traceback(
+                "Could not convert location coordinates into something processable. Try outputting by section instead.",
+                e)
+            raise
+        if "Range" not in values['-RANGE5-'] or "Range" not in values['-RANGE6-'] or "Section" not in values[
+            '-SECTION5-'] or "Section" not in values['-SECTION6-'] or "Shelf" not in values[
+            '-SHELF5-'] or "Shelf" not in values['-SHELF6-']:
+            window['-OUTPUT-'].update(
+                "This functionality is meant ONLY for numeric Range/Section/Shelf. Try outputting by section instead.")
+        else:
+            if values['-SECTION5-'] != "":
+                section = int(values['-SECTION5-'].split(" ")[-1])
+            else:
+                section = 0
+            if values['-SHELF5-'] != "":
+                shelf = int(values['-SHELF5-'].split(" ")[-1])
+            else:
+                shelf = 0
+            if values['-SECTION6-'] != "":
+                end_section = int(values['-SECTION6-'].split(" ")[-1])
+            else:
+                end_section = 30
+            if values['-SHELF6-'] != "":
+                end_shelf = int(values['-SHELF6-'].split(" ")[-1])
+            else:
+                end_shelf = 20
+            while current != aggregated2:
+                new_current = ""
+                window['-OUTPUT-'].update(f"{current}\n", append=True)
+                if range == end_range:
+                    new_range = str(range)
+                    while len(new_range) < 2:
+                        new_range = f"0{new_range}"
+                    window['-OUTPUT-'].update("Range match\n", append=True)
+                    if section == end_section:
+                        new_section = str(section)
+                        while len(new_section) < 2:
+                            new_section = f"0{new_section}"
+                        window['-OUTPUT-'].update("Section match\n", append=True)
+                        if shelf != end_shelf:
+                            shelf += 1
+                            new_shelf = str(shelf)
+                            while len(new_shelf) < 2:
+                                new_shelf = f"0{new_shelf}"
+                            new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                            list_of_lists.append(new_current)
+                            current = new_current
+                            new_current = ""
+                    if section != end_section:
+                        if shelf == 20:
+                            section += 1
+                            shelf = 0
+                        if section == 30:
+                            range += 1
+                        shelf += 1
+                        new_range = str(range)
+                        while len(new_range) < 2:
+                            new_range = f"0{new_range}"
+                        new_section = str(section)
+                        while len(new_section) < 2:
+                            new_section = f"0{new_section}"
+                        new_shelf = str(shelf)
+                        while len(new_shelf) < 2:
+                            new_shelf = f"0{new_shelf}"
+                        new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                        list_of_lists.append(new_current)
+                        current = new_current
+                        new_current = ""
+                if range != end_range:
+                    if shelf == 20:
+                        section += 1
+                        shelf = 0
+                    if section == 30:
+                        range += 1
+                        section = 0
+                    shelf += 1
+                    new_range = str(range)
+                    while len(new_range) < 2:
+                        new_range = f"0{new_range}"
+                    new_section = str(section)
+                    while len(new_section) < 2:
+                        new_section = f"0{new_section}"
+                    new_shelf = str(shelf)
+                    while len(new_shelf) < 2:
+                        new_shelf = f"0{new_shelf}"
+                    new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                    list_of_lists.append(new_current)
+                    current = new_current
+                    new_current = ""
+        list_of_lists = list(set(list_of_lists))
+        listy = new_inventory.columns
+        list_of_shelves = set()
+        for row in new_inventory.itertuples():
+            pictionary = row_converter(row, listy)
+            if pictionary['location_in_room'] in list_of_lists:
+                short_filepath = f"{pictionary['room']}/{pictionary['location_in_room'].split(', ')[0]}, {pictionary['location_in_room'].split(', ')[1]}"
+                my_barcode = pictionary['location_barcode']
+                window['-OUTPUT-'].update(f"Outputting {my_barcode}\n", append=True)
+                output_filepath = os.path.join(values['-barcode_graphic_folder-'], short_filepath, my_barcode.replace("/", ""))
+                create_directory(output_filepath)
+                my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+                full_barcode = my_barcode.save(output_filepath, options={'module_width': float(values['-image_width-'])})
+                list_of_shelves.add(short_filepath)
+        list_of_shelves = list(list_of_shelves)
+        list_of_shelves.sort()
+        list_of_shelves_text = ""
+        for item in list_of_shelves:
+            list_of_shelves_text += f"\n\t{item}"
+        SG.popup(f"Generated barcodes, stored at:{list_of_shelves_text}\nunder parent directory {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
+    if event == "-barcode_containers_shelf_filter-":
+        new_inventory = inventory_data
+        my_floor = values['-FLOOR7-']
+        my_room = values['-ROOM7-']
+        if values['-FLOOR7-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR7-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM7-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM7-'])
+            new_inventory = new_inventory[an_inventory]
+        new_data_set = dict_converter(new_inventory)
+        window['-FLOOR7-'].update(value=my_floor, size=(25,5))
+        window['-ROOM7-'].update(value=my_room, size=(25,5))
     if event == "-barcode_container_shelf_generate-":
-        print("something")
+        aggregated = f"{values['-RANGE7-']}, {values['-SECTION7-']}, {values['-SHELF7-']}"
+        new_inventory = inventory_data
+        if values['-FLOOR7-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR7-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM7-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM7-'])
+            new_inventory = new_inventory[an_inventory]
+        while aggregated.endswith(",") or aggregated.endswith(" "):
+            aggregated = aggregated[:-1]
+        an_inventory = new_inventory['location_in_room'].str.contains(aggregated)
+        new_inventory = new_inventory[an_inventory]
+        short_filepath = f"{values['-ROOM7-']}/{aggregated}"
+        item_dictionary = dict_converter(new_inventory)[1]
+        for key in item_dictionary.keys():
+            my_barcode = item_dictionary[key]['containers_top_container_barcode']
+            output_filepath = os.path.join(values['-barcode_graphic_folder-'], short_filepath, my_barcode.replace("/", ""))
+            create_directory(output_filepath)
+            my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+            full_barcode = my_barcode.save(output_filepath, options={"module_width": float(values['-image_width-'])})
+            window['-OUTPUT-'].update(f"{output_filepath} generated\n", append=True)
+        SG.popup(f"Generated barcodes, stored at:\n\t{short_filepath}\nunder parent directory {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
+    if event == "-barcode_containers_range_filter-":
+        new_inventory = inventory_data
+        my_floor = values['-FLOOR8-']
+        my_room = values['-ROOM8-']
+        if values['-FLOOR8-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR8-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM8-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM8-'])
+            new_inventory = new_inventory[an_inventory]
+        new_data_set = dict_converter(new_inventory)
+        window['-FLOOR8-'].update(value=my_floor, size=(25,5))
+        window['-ROOM8-'].update(value=my_room, size=(25,5))
     if event == "-barcode_containers_range_generate-":
-        print("something")
+        aggregated = f"{values['-RANGE8-']}, {values['-SECTION8-']}, {values['-SHELF8-']}"
+        aggregated2 = f"{values['-RANGE9-']}, {values['-SECTION9-']}, {values['-SHELF9-']}"
+        my_floor = values['-FLOOR8-']
+        my_room = values['-FLOOR8-']
+        if values['-FLOOR8-'] != "":
+            an_inventory = new_inventory['floor'].str.contains(values['-FLOOR8-'])
+            new_inventory = new_inventory[an_inventory]
+        if values['-ROOM8-'] != "":
+            an_inventory = new_inventory['room'].str.contains(values['-ROOM8-'])
+            new_inventory = new_inventory[an_inventory]
+        list_of_lists = [aggregated, aggregated2]
+        current = aggregated
+        try:
+            range = int(values['-RANGE8-'].split(" ")[-1])
+            end_range = int(values['-RANGE9-'].split(" ")[-1])
+        except ValueError as e:
+            SG.popup_error_with_traceback(
+                "Could not convert location coordinates into something processable. Try outputting by section instead.",
+                e)
+            raise
+        if "Range" not in values['-RANGE8-'] or "Range" not in values['-RANGE9-'] or "Section" not in values[
+            '-SECTION8-'] or "Section" not in values['-SECTION9-'] or "Shelf" not in values[
+            '-SHELF8-'] or "Shelf" not in values['-SHELF9-']:
+            window['-OUTPUT-'].update(
+                "This functionality is meant ONLY for numeric Range/Section/Shelf, for other types of shelving use the checkboxes below or use 'Whole room'")
+        else:
+            if values['-SECTION8-'] != "":
+                section = int(values['-SECTION8-'].split(" ")[-1])
+            else:
+                section = 0
+            if values['-SHELF8-'] != "":
+                shelf = int(values['-SHELF8-'].split(" ")[-1])
+            else:
+                shelf = 0
+            if values['-SECTION9-'] != "":
+                end_section = int(values['-SECTION9-'].split(" ")[-1])
+            else:
+                end_section = 30
+            if values['-SHELF9-'] != "":
+                end_shelf = int(values['-SHELF9-'].split(" ")[-1])
+            else:
+                end_shelf = 20
+            while current != aggregated2:
+                new_current = ""
+                window['-OUTPUT-'].update(f"{current}\n", append=True)
+                if range == end_range:
+                    new_range = str(range)
+                    while len(new_range) < 2:
+                        new_range = f"0{new_range}"
+                    window['-OUTPUT-'].update("Range match\n", append=True)
+                    if section == end_section:
+                        new_section = str(section)
+                        while len(new_section) < 2:
+                            new_section = f"0{new_section}"
+                        window['-OUTPUT-'].update("Section match\n", append=True)
+                        if shelf != end_shelf:
+                            shelf += 1
+                            new_shelf = str(shelf)
+                            while len(new_shelf) < 2:
+                                new_shelf = f"0{new_shelf}"
+                            new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                            list_of_lists.append(new_current)
+                            current = new_current
+                            new_current = ""
+                    if section != end_section:
+                        if shelf == 20:
+                            section += 1
+                            shelf = 0
+                        if section == 30:
+                            range += 1
+                        shelf += 1
+                        new_range = str(range)
+                        while len(new_range) < 2:
+                            new_range = f"0{new_range}"
+                        new_section = str(section)
+                        while len(new_section) < 2:
+                            new_section = f"0{new_section}"
+                        new_shelf = str(shelf)
+                        while len(new_shelf) < 2:
+                            new_shelf = f"0{new_shelf}"
+                        new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                        list_of_lists.append(new_current)
+                        current = new_current
+                        new_current = ""
+                if range != end_range:
+                    if shelf == 20:
+                        section += 1
+                        shelf = 0
+                    if section == 30:
+                        range += 1
+                        section = 0
+                    shelf += 1
+                    new_range = str(range)
+                    while len(new_range) < 2:
+                        new_range = f"0{new_range}"
+                    new_section = str(section)
+                    while len(new_section) < 2:
+                        new_section = f"0{new_section}"
+                    new_shelf = str(shelf)
+                    while len(new_shelf) < 2:
+                        new_shelf = f"0{new_shelf}"
+                    new_current = f"Range {new_range}, Section {new_section}, Shelf {new_shelf}"
+                    list_of_lists.append(new_current)
+                    current = new_current
+                    new_current = ""
+        list_of_lists = list(set(list_of_lists))
+        listy = new_inventory.columns
+        list_of_shelves = set()
+        for row in new_inventory.itertuples():
+            pictionary = row_converter(row, listy)
+            if pictionary['location_in_room'] in list_of_lists:
+                short_filepath = f"{pictionary['room']}/{pictionary['location_in_room']}"
+                my_barcode = pictionary['containers_top_container_barcode']
+                window['-OUTPUT-'].update(f"Outputting {my_barcode}\n", append=True)
+                output_filepath = os.path.join(values['-barcode_graphic_folder-'], short_filepath, my_barcode.replace("/", ""))
+                create_directory(output_filepath)
+                my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+                full_barcode = my_barcode.save(output_filepath, options={'module_width': float(values['-image_width-'])})
+                list_of_shelves.add(short_filepath)
+        list_of_shelves = list(list_of_shelves)
+        list_of_shelves.sort()
+        list_of_shelves_text = ""
+        for item in list_of_shelves:
+            list_of_shelves_text += f"\n\t{item}"
+        SG.popup(f"Generated barcodes, stored at:{list_of_shelves_text}\nunder parent directory {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
     if event == "-container_txNumber_pull-":
-        print("something")
+        new_df = PD.read_csv(values['-LOCATIONS-'], dtype=object)
+        new_df = new_df[new_df['containers_records_identifier'] == values['-container_range_identifier-']]
+        new_df_list = ["containers_top_container_indicator", "containers_top_container_barcode"]
+        new_df_columns = new_df.columns
+        for item in new_df_columns:
+            if item not in new_df_list:
+                new_df = new_df.drop(columns=[item])
+        window['-container_table-'].update(values=new_df.values.tolist())
     if event == '-barcode_containers_txNumber_generate-':
-        print("something")
+        new_df = PD.read_csv(values['-LOCATIONS-'], dtype=object)
+        new_df = new_df[new_df['containers_records_identifier'] == values['-container_range_identifier-']]
+        new_df_list = ["containers_top_container_indicator", "containers_top_container_barcode"]
+        if values['-container_table_printall-'] is False:
+            container_list = []
+            newer_df = new_df.values.tolist()
+            for row in values['-container_table-']:
+                my_barcode = new_df.iloc[row]["containers_top_container_barcode"]
+                output_filepath = os.path.join(values['-barcode_graphic_folder-'], my_barcode.replace("/", ""))
+                window['-OUTPUT-'].update(f"{my_barcode}\n", append=True)
+                my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+                full_barcode = my_barcode.save(output_filepath, options={"module_width": float(values['-image_width-'])})
+        if values['-container_table_printall-'] is True:
+            listy = new_df.columns
+            for row in new_df.itertuples():
+                pictionary = row_converter(row, listy)
+                my_barcode = pictionary["containers_top_container_barcode"]
+                output_filepath = os.path.join(values['-barcode_graphic_folder-'], my_barcode.replace("/", ""))
+                create_directory(output_filepath)
+                window['-OUTPUT-'].update(f"{my_barcode}\n", append=True)
+                my_barcode = my_barcodec(my_barcode, writer=ImageWriter(), add_checksum=False)
+                full_barcode = my_barcode.save(output_filepath, options={'module_width': float(values['-image_width-'])})
+            print("done printing")
+        SG.popup(f"Generated selected barcodes stored at {values['-barcode_graphic_folder-']}", title="Barcode popup", modal=True)
     if event == "-barcode_manual_generate-":
         output_filepath = os.path.join(values['-barcode_graphic_folder-'], values['-barcode_manual-'].replace("/" ,""))
         window['-OUTPUT-'].update(values['-barcode_manual-']+"\n", append=True)
         my_barcode = my_barcodec(values['-barcode_manual-'], writer=ImageWriter(), add_checksum=False)
-        full_barcode = my_barcode.save(output_filepath, options={'module_width': 0.3})
+        full_barcode = my_barcode.save(output_filepath, options={'module_width': float(values['-image_width-'])})
     if event == "Close" or event == SG.WIN_CLOSED:
         break
 window.close()
